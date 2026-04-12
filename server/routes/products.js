@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const Product = require('../models/Product');
+const verifyFirebaseToken = require('../middleware/verifyFirebaseToken');
+const verifyAdmin = require('../middleware/verifyAdmin');
 
 /**
  * @route   GET /api/products
@@ -21,12 +23,10 @@ router.get('/', async (req, res) => {
  * @desc    Returns all products where available stock (stock - reserved) is below threshold of 5
  * @access  Public
  */
-// GET /api/products/low-stock - get products with low stock
 const LOW_STOCK_THRESHOLD = 5;
 
 router.get('/low-stock', async (req, res) => {
   try {
-    // only check products where stock is not null
     const products = await Product.find({ stock: { $ne: null } });
     const lowStock = products.filter(p => (p.stock - p.reserved) < LOW_STOCK_THRESHOLD);
     res.json(lowStock);
@@ -40,7 +40,6 @@ router.get('/low-stock', async (req, res) => {
  * @desc    Returns a single product by its productId
  * @access  Public
  */
-// GET /api/products/:id - get product by productId
 router.get('/:id', async (req, res) => {
   try {
     const product = await Product.findOne({ productId: Number(req.params.id) });
@@ -54,9 +53,9 @@ router.get('/:id', async (req, res) => {
 /**
  * @route   POST /api/products
  * @desc    Creates a new product; body: full product object including unique productId
- * @access  Public
+ * @access  Private (Admin only)
  */
-router.post('/', async (req, res) => {
+router.post('/', verifyFirebaseToken, verifyAdmin, async (req, res) => {
   try {
     const body = req.body;
     const existing = await Product.findOne({ productId: body.productId });
@@ -72,9 +71,9 @@ router.post('/', async (req, res) => {
 /**
  * @route   PUT /api/products/:id
  * @desc    Updates an existing product by productId; body: fields to update
- * @access  Public
+ * @access  Private (Admin only)
  */
-router.put('/:id', async (req, res) => {
+router.put('/:id', verifyFirebaseToken, verifyAdmin, async (req, res) => {
   try {
     const updated = await Product.findOneAndUpdate({ productId: Number(req.params.id) }, req.body, { new: true });
     if (!updated) return res.status(404).json({ error: 'Product not found' });
@@ -87,9 +86,9 @@ router.put('/:id', async (req, res) => {
 /**
  * @route   DELETE /api/products/:id
  * @desc    Deletes a product by its productId
- * @access  Public
+ * @access  Private (Admin only)
  */
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyFirebaseToken, verifyAdmin, async (req, res) => {
   try {
     const deleted = await Product.findOneAndDelete({ productId: Number(req.params.id) });
     if (!deleted) return res.status(404).json({ error: 'Product not found' });
